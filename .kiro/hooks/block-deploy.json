@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Deploy block",
+      "description": "Before the agent runs a shell command, block anything that would deploy, undeploy or sign in. Only the developer deploys.",
+      "trigger": "PreToolUse",
+      "matcher": "shell",
+      "action": { "type": "command", "command": "node scripts/kiro/block-deploy.mjs" },
+      "timeout": 10,
+      "enabled": true
+    }
+  ]
+}

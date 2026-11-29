@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Text guard",
+      "description": "After the agent saves a source file, fail if any file under src/ has a byte order mark or scrambled characters, or a ghost guide line has an em dash.",
+      "trigger": "PostFileSave",
+      "matcher": "\\.(ts|tsx|css)$",
+      "action": { "type": "command", "command": "node scripts/kiro/check-text.mjs" },
+      "timeout": 30,
+      "enabled": true
+    }
+  ]
+}

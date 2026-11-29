@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Verify on stop",
+      "description": "When the agent finishes a turn, run the type check and the tests and report one line.",
+      "trigger": "Stop",
+      "action": { "type": "command", "command": "node scripts/kiro/verify.mjs" },
+      "timeout": 120,
+      "enabled": true
+    }
+  ]
+}

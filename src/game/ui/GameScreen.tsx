@@ -39,6 +39,7 @@ import { SoundButton } from './SoundButton'
 import { IslandView } from './IslandView'
 import { IslanderIcon } from './IslanderIcon'
 import { MiniMap } from './MiniMap'
+import { ghostLine } from '../guide'
 import '../game.css'
 
 type Banner = { key: number; title: string; sub?: string; tone: 'crew' | 'bad' | 'gold' }
@@ -83,6 +84,8 @@ export function GameScreen({ code }: { code: string }) {
   }, [confirming])
   const [showOver, setShowOver] = useState(false)
   const [here, setHere] = useState<Pos | null>(null)
+  /** True once the player taps the ✕ on the ghost guide (stays dismissed for this session). */
+  const [guideHidden, setGuideHidden] = useState(false)
 
   const gameId = game?.id ?? ''
   const g = game?.data
@@ -591,6 +594,29 @@ export function GameScreen({ code }: { code: string }) {
 
   // ─── derived view data ────────────────────────────────────────────────────
   const practice = g?.mode === 'practice'
+  // ─── ghost guide (practice only) ──────────────────────────────────────────
+  const distToNearestOpenTask = useMemo(() => {
+    if (!here || !practice) return Infinity
+    const openLandmarkIds = new Set(
+      myTasks.filter((t) => t.data.status === 'todo').map((t) => t.data.landmarkId),
+    )
+    let best = Infinity
+    for (const l of LANDMARKS) {
+      if (!openLandmarkIds.has(l.id)) continue
+      const d = dist(l, here)
+      if (d < best) best = d
+    }
+    return best
+  }, [here, practice, myTasks])
+  const guideLineText = !practice || guideHidden
+    ? null
+    : ghostLine({
+        hasMoved: Boolean(here && (Math.abs(here.x) > 0.5 || Math.abs(here.z) > 0.5)),
+        distToNearestOpenTask,
+        isOrderBoxOpen: Boolean(orderFor),
+        didLastOrderMiss: Boolean(result && result.feedback.length > 0),
+        tasksLeft: myTasks.filter((t) => t.data.status === 'todo').length,
+      })
   const nightLeft = g ? (playing ? g.nightAt - now : phase === 'meeting' || phase === 'vote' || phase === 'eject' ? g.playMsLeft : 0) : 0
   // Practice has no clock: keep it a bright afternoon.
   const elapsed = practice ? 0.2 : 1 - Math.max(0, Math.min(1, nightLeft / PLAY_MS))
@@ -907,15 +933,29 @@ export function GameScreen({ code }: { code: string }) {
           )}
 
           {playing && me && !orderFor && (
-            <div className="si-walkhint">
-              {ghost ? (
-                <>
-                  <Ghost size={13} /> You are a ghost. Finish your tasks to help the crew.
-                </>
-              ) : (
-                'WASD or click to walk. Swipe with two fingers or drag to look around. Walk up to a landmark to work there.'
-              )}
-            </div>
+            practice && guideLineText !== null ? (
+              <div className="si-ghost-guide" role="status" aria-live="polite">
+                <Ghost size={16} className="si-ghost-icon" aria-hidden="true" />
+                <span className="si-ghost-text">{guideLineText}</span>
+                <button
+                  className="si-ghost-dismiss"
+                  aria-label="Dismiss guide"
+                  onClick={() => setGuideHidden(true)}
+                >
+                  <X size={12} />
+                </button>
+              </div>
+            ) : !practice ? (
+              <div className="si-walkhint">
+                {ghost ? (
+                  <>
+                    <Ghost size={13} /> You are a ghost. Finish your tasks to help the crew.
+                  </>
+                ) : (
+                  'WASD or click to walk. Swipe with two fingers or drag to look around. Walk up to a landmark to work there.'
+                )}
+              </div>
+            ) : null
           )}
 
           {orderFor && playing && (

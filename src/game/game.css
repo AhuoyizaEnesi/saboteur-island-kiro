@@ -385,3 +385,12 @@
 @media (max-width: 720px) { .si-sound-btn.global { right: 12px; bottom: 12px; } }
 /* The meeting panel covers the right column on wide screens; hide what is under it so it never shows through the glass. */
 @media (min-width: 721px) { .phase-meeting .si-hud-right, .phase-vote .si-hud-right { visibility: hidden; } }
+
+/* ── Practice ghost guide ── */
+.si-ghost-guide { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 4; display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: var(--cyan); background: var(--glass); border: 1px solid rgba(124, 247, 255, 0.28); border-radius: 999px; padding: 7px 10px 7px 14px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 0 24px rgba(124, 247, 255, 0.12); animation: si-in 0.4s ease both; pointer-events: auto; max-width: calc(100vw - 48px); }
+.si-ghost-guide .si-ghost-icon { flex: none; opacity: 0.85; }
+.si-ghost-guide .si-ghost-text { flex: 1; line-height: 1.35; }
+.si-ghost-guide .si-ghost-dismiss { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(124, 247, 255, 0.3); background: transparent; color: var(--cyan); cursor: pointer; opacity: 0.7; transition: opacity 0.15s; }
+.si-ghost-guide .si-ghost-dismiss:hover { opacity: 1; }
+.si-ghost-guide .si-ghost-dismiss:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+@media (max-width: 720px) { .si-ghost-guide { font-size: 12px; padding: 6px 8px 6px 12px; } }

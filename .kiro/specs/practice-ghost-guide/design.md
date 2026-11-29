@@ -1,4 +1,4 @@
-# Design Document
+﻿# Design Document
 
 ## Overview
 
@@ -7,7 +7,7 @@ The Practice Ghost Guide is a small, dismissible hint overlay that appears only 
 The feature has two parts:
 
 1. **Pure logic** (`src/game/guide.ts`) — already implemented. A side-effect-free `ghostLine(state: GuideState): string | null` function that accepts a plain-data snapshot of player state and returns a hint string or `null`.
-2. **Integration** — the work remaining. `GameScreen.tsx` must derive the five `GuideState` inputs from existing reactive state, call `ghostLine`, and render the `Ghost_Guide` component in place of the walk-hint during Practice play. The `.si-ghost-guide` CSS class must be added to `game.css`.
+2. **Integration** — the work remaining. `GameScreen.tsx` must derive the two `GuideState` inputs from existing reactive state, call `ghostLine`, and render the `Ghost_Guide` component in place of the walk-hint during Practice play. The `.si-ghost-guide` CSS class must be added to `game.css`.
 
 This design covers only the integration work. The `guide.ts` pure function and `guide.test.ts` test file already exist and are not modified.
 
@@ -15,11 +15,11 @@ This design covers only the integration work. The `guide.ts` pure function and `
 
 ## Architecture
 
-The feature follows the existing HUD pattern: derived values are computed with `useMemo` inside `GameScreen`, passed directly to JSX, and styled with the game's existing CSS custom-property palette.
+The feature follows the existing HUD pattern: derived values are computed with `useMemo` inside `GameScreen`, passed directly to JSX, and styled with the game''s existing CSS custom-property palette.
 
 ```mermaid
 flowchart TD
-    A[GameScreen reactive state\nhere, myTasks, orderFor, result, practice, guideHidden] --> B[useMemo: derive GuideState fields\ndistToNearestOpenTask\nhasMoved\nisOrderBoxOpen\ndidLastOrderMiss\ntasksLeft]
+    A[GameScreen reactive state\nhere, myTasks, practice, guideHidden] --> B[useMemo: derive GuideState fields\ndistToNearestOpenTask\nhasMoved]
     B --> C{guideHidden\nor !practice?}
     C -->|yes| D[guideLineText = null]
     C -->|no| E[ghostLine GuideState]
@@ -47,23 +47,20 @@ const [guideHidden, setGuideHidden] = useState(false)
 
 ### Derived `GuideState` fields
 
-Computed with `useMemo` inside `GameScreen`. All five fields are derived from values already available in the component:
+Computed with `useMemo` inside `GameScreen`. Both fields are derived from values already available in the component:
 
 | Field | Source |
 |---|---|
 | `hasMoved` | `Boolean(here && (Math.abs(here.x) > 0.5 \|\| Math.abs(here.z) > 0.5))` |
 | `distToNearestOpenTask` | Min Euclidean distance from `here` to any `LANDMARKS` entry whose `id` is in the set of `todo`-status task landmark IDs; `Infinity` when `here` is `null` or `!practice` |
-| `isOrderBoxOpen` | `Boolean(orderFor)` |
-| `didLastOrderMiss` | `Boolean(result && result.feedback.length > 0)` |
-| `tasksLeft` | `myTasks.filter(t => t.data.status === 'todo').length` |
 
-`distToNearestOpenTask` and `tasksLeft` share the same filter over `myTasks`, so they should be computed together in one `useMemo` to avoid duplicate work:
+`distToNearestOpenTask` is computed in a `useMemo`:
 
 ```typescript
-const { distToNearestOpenTask, tasksLeft } = useMemo(() => {
-  if (!here || !practice) return { distToNearestOpenTask: Infinity, tasksLeft: 0 }
+const distToNearestOpenTask = useMemo(() => {
+  if (!here || !practice) return Infinity
   const openLandmarkIds = new Set(
-    myTasks.filter(t => t.data.status === 'todo').map(t => t.data.landmarkId)
+    myTasks.filter(t => t.data.status === ''todo'').map(t => t.data.landmarkId)
   )
   let best = Infinity
   for (const l of LANDMARKS) {
@@ -71,10 +68,7 @@ const { distToNearestOpenTask, tasksLeft } = useMemo(() => {
     const d = dist(l, here)
     if (d < best) best = d
   }
-  return {
-    distToNearestOpenTask: best,
-    tasksLeft: openLandmarkIds.size,
-  }
+  return best
 }, [here, practice, myTasks])
 ```
 
@@ -88,23 +82,12 @@ const guideLineText = !practice || guideHidden
   : ghostLine({
       hasMoved: Boolean(here && (Math.abs(here.x) > 0.5 || Math.abs(here.z) > 0.5)),
       distToNearestOpenTask,
-      isOrderBoxOpen: Boolean(orderFor),
-      didLastOrderMiss: Boolean(result && result.feedback.length > 0),
-      tasksLeft,
     })
 ```
 
 ### `Ghost_Guide` JSX
 
-Replaces the existing walk-hint conditional block. The current structure in `GameScreen`:
-
-```tsx
-{playing && me && !orderFor && (
-  <div className="si-walkhint">...</div>
-)}
-```
-
-Must become:
+Replaces the existing walk-hint conditional block:
 
 ```tsx
 {playing && me && !orderFor && (
@@ -125,7 +108,7 @@ Must become:
       {ghost ? (
         <><Ghost size={13} /> You are a ghost. Finish your tasks to help the crew.</>
       ) : (
-        'WASD or click to walk. Swipe with two fingers or drag to look around. Walk up to a landmark to work there.'
+        ''WASD or click to walk. Swipe with two fingers or drag to look around. Walk up to a landmark to work there.''
       )}
     </div>
   ) : null
@@ -133,10 +116,6 @@ Must become:
 ```
 
 This preserves the walk-hint for non-practice sessions without any change to its markup, class, or logic.
-
-### `X` icon import
-
-`X` is already imported in `GameScreen.tsx` from `lucide-react`. `Ghost` is also already imported.
 
 ---
 
@@ -148,9 +127,6 @@ No new data models. The `GuideState` interface is already defined and exported f
 export interface GuideState {
   hasMoved: boolean
   distToNearestOpenTask: number
-  isOrderBoxOpen: boolean
-  didLastOrderMiss: boolean
-  tasksLeft: number
 }
 ```
 
@@ -160,19 +136,17 @@ All values flowing into `GuideState` are plain numbers and booleans derived sync
 
 ## Correctness Properties
 
-*A property is a characteristic or behavior that should hold true across all valid executions of a system — essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
-
 ### Property 1: ghostLine output invariant
 
 *For any* valid `GuideState`, `ghostLine` returns either `null` or a string that is non-empty, shorter than 90 characters, contains no newline characters, and contains no two sentence-ending periods separated only by whitespace.
 
-**Validates: Requirements 2.3, 2.11**
+**Validates: Requirements 2.3, 2.8**
 
-### Property 2: ghostLine always responds to known terminal states
+### Property 2: ghostLine always responds to known states
 
-*For any* `GuideState` where `tasksLeft === 0`, `ghostLine` returns a non-null string; and for any `GuideState` where `tasksLeft > 0` and `hasMoved === false`, `ghostLine` also returns a non-null string.
+*For any* `GuideState` where `hasMoved === false`, `ghostLine` returns a non-null string.
 
-**Validates: Requirements 2.5, 2.6**
+**Validates: Requirements 2.5**
 
 ### Property 3: distToNearestOpenTask correctness
 
@@ -186,12 +160,6 @@ All values flowing into `GuideState` are plain numbers and booleans derived sync
 
 **Validates: Requirements 4.3**
 
-### Property 5: derived boolean fields correctness
-
-*For any* combination of `result` (null, `{feedback: []}`, `{feedback: ['...', ...]}`) and `orderFor` (null or a Landmark), `didLastOrderMiss` equals `result !== null && result.feedback.length > 0`, and `isOrderBoxOpen` equals `orderFor !== null`.
-
-**Validates: Requirements 4.4, 4.5**
-
 ---
 
 ## Error Handling
@@ -199,45 +167,21 @@ All values flowing into `GuideState` are plain numbers and booleans derived sync
 The integration introduces no new failure modes. All derived values have safe defaults:
 
 - `distToNearestOpenTask` falls back to `Infinity` when `here` is `null` or the game is not in practice mode. `ghostLine` handles `Infinity` correctly through its branch logic (the `> 3` check evaluates to `true`, so the "keep walking" line is returned).
-- `tasksLeft` falls back to `0` in the same guard, which causes `ghostLine` to return the congratulations sentence — an acceptable degradation that is immediately overwritten when real data arrives.
 - `guideLineText` is never rendered if `ghostLine` returns `null`; the guide element is simply absent.
-- Dismissing the guide is instant, local, and reversible only by remounting the component (starting a new session). There is no async path and no error state.
+- Dismissing the guide is instant, local, and reversible only by remounting the component (starting a new session).
 
 ---
 
 ## Testing Strategy
 
-### Unit tests (already in `src/game/guide.test.ts`)
-
-The existing test file covers:
+### Unit tests (in `src/game/guide.test.ts`)
 
 - Deterministic branch tests: each `ghostLine` case exercised with a concrete `GuideState`.
-- Exhaustive combination loop: all permutations of `hasMoved ∈ {false, true}`, `distToNearestOpenTask ∈ {0, 1, 3, 4, 10, 30}`, `isOrderBoxOpen ∈ {false, true}`, `didLastOrderMiss ∈ {false, true}`, `tasksLeft ∈ {0, 1, 2, 5}`, asserting the output invariant of Property 1 for each combination.
-
-No additional unit tests for `guide.ts` are needed.
-
-### Property-based tests
-
-The property-based testing library for this project is **vitest** with an exhaustive enumeration approach (already in use in `guide.test.ts`), covering the finite boolean/discrete input space of `GuideState`. Because the input space is small and fully enumerable (2 × 2 × 2 × N distances × N task counts), random generation adds no coverage over exhaustive enumeration. The existing loop in `guide.test.ts` already constitutes property-based testing for Properties 1 and 2.
-
-Properties 3–5 concern derivation logic inside `GameScreen`. These are tested by extracting the derivation expressions into inline unit tests that verify the mapping for representative inputs:
-
-- Property 3: test the `distToNearestOpenTask` `useMemo` logic in isolation with several `(here, tasks)` combinations.
-- Property 4: test the `hasMoved` boolean for positions at, inside, and outside the ±0.5 threshold on each axis.
-- Property 5: test `didLastOrderMiss` and `isOrderBoxOpen` for all three `result` shapes and both `orderFor` values.
-
-Each property test references its design property with a tag comment:
-
-```typescript
-// Feature: practice-ghost-guide, Property 1: ghostLine output invariant
-// Feature: practice-ghost-guide, Property 3: distToNearestOpenTask correctness
-```
-
-Minimum 100 iterations applies to any randomised test. The exhaustive-loop test in `guide.test.ts` already exceeds this.
+- Exhaustive combination loop: all permutations of `hasMoved ∈ {false, true}` and `distToNearestOpenTask ∈ {0, 1, 3, 4, 10, 30}`, asserting the output invariant of Property 1 for each combination.
 
 ### Integration smoke tests
 
-Manual verification checklist (not automated, because they require a live React + 3D environment):
+Manual verification checklist (not automated):
 
 - Ghost Guide appears on session start in Practice mode.
 - Ghost Guide does not appear in a standard multiplayer game.
@@ -246,5 +190,4 @@ Manual verification checklist (not automated, because they require a live React 
 - Walk-hint still appears in non-practice play sessions.
 - Screen reader announces hint text changes (`role="status"`, `aria-live="polite"`).
 - Dismiss button is reachable by keyboard (Tab focus, Enter/Space activation).
-- On a 720 px viewport the guide uses the mobile size rules from `.si-ghost-guide`'s `@media` block.
 - With `prefers-reduced-motion: reduce` set, the guide entrance animation is suppressed by the existing global rule in `game.css`.

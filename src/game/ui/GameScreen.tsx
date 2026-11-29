@@ -613,9 +613,6 @@ export function GameScreen({ code }: { code: string }) {
     : ghostLine({
         hasMoved: Boolean(here && (Math.abs(here.x) > 0.5 || Math.abs(here.z) > 0.5)),
         distToNearestOpenTask,
-        isOrderBoxOpen: Boolean(orderFor),
-        didLastOrderMiss: Boolean(result && result.feedback.length > 0),
-        tasksLeft: myTasks.filter((t) => t.data.status === 'todo').length,
       })
   const nightLeft = g ? (playing ? g.nightAt - now : phase === 'meeting' || phase === 'vote' || phase === 'eject' ? g.playMsLeft : 0) : 0
   // Practice has no clock: keep it a bright afternoon.

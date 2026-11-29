@@ -11,12 +11,6 @@ export interface GuideState {
   hasMoved: boolean
   /** Distance to the nearest landmark that still has an open task. */
   distToNearestOpenTask: number
-  /** True while the order/build box is open. */
-  isOrderBoxOpen: boolean
-  /** True if the most recent order did not complete the task. */
-  didLastOrderMiss: boolean
-  /** How many tasks remain (including current). */
-  tasksLeft: number
 }
 
 /**
@@ -29,31 +23,15 @@ export interface GuideState {
  * - Every returned string is under 90 characters and contains no emoji.
  */
 export function ghostLine(state: GuideState): string | null {
-  const { hasMoved, distToNearestOpenTask, isOrderBoxOpen, didLastOrderMiss, tasksLeft } = state
-
-  if (tasksLeft <= 0) {
-    return 'All done. The island looks almost respectable.'
-  }
+  const { hasMoved, distToNearestOpenTask } = state
 
   if (!hasMoved) {
-    return 'Walk to a task landmark — WASD or click the ground. It won\'t bite much.'
+    return "Walk to a task landmark. WASD or click the ground. It won't bite much."
   }
 
-  if (distToNearestOpenTask > 3 && !isOrderBoxOpen) {
+  if (distToNearestOpenTask > 3) {
     return 'Keep walking. Your task is just ahead, allegedly.'
   }
 
-  if (distToNearestOpenTask <= 3 && !isOrderBoxOpen) {
-    return 'Press E or tap the Build button to open the order box.'
-  }
-
-  if (isOrderBoxOpen && didLastOrderMiss) {
-    return 'Almost. Try being more specific — color, count, or where to put it.'
-  }
-
-  if (isOrderBoxOpen && !didLastOrderMiss) {
-    return 'Tell the builder what to make. Probably won\'t get it wrong twice.'
-  }
-
-  return null
+  return 'Press E or tap the Build button to open the order box.'
 }

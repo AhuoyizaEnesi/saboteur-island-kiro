@@ -1,4 +1,4 @@
-# Requirements Document
+﻿# Requirements Document
 
 ## Introduction
 
@@ -8,13 +8,13 @@ The Ghost Guide is a small, dismissible hint overlay for Practice mode in Sabote
 
 - **Ghost_Guide**: The overlay component (`div.si-ghost-guide`) that displays the ghost icon, hint text, and dismiss button during Practice mode.
 - **ghostLine**: The pure function exported from `src/game/guide.ts` that accepts a `GuideState` object and returns a hint string or `null`.
-- **GuideState**: The plain-data input type for `ghostLine` with five fields: `hasMoved`, `distToNearestOpenTask`, `isOrderBoxOpen`, `didLastOrderMiss`, `tasksLeft`.
+- **GuideState**: The plain-data input type for `ghostLine` with two fields: `hasMoved`, `distToNearestOpenTask`.
 - **Practice_Mode**: A game session where `game.data.mode === 'practice'`. The player is alone with an AI builder and there is no night clock.
 - **Walk_Hint**: The existing static bottom-centre element (`div.si-walkhint`) shown in non-practice play sessions.
 - **GameScreen**: The React component in `src/game/ui/GameScreen.tsx` that owns the full game HUD.
 - **guideHidden**: A `useState<boolean>` in `GameScreen` that tracks whether the player has dismissed the Ghost Guide for the current session.
-- **distToNearestOpenTask**: The Euclidean distance from the player's current position to the nearest landmark that has at least one `todo` task assigned to the player.
-- **Open_Task**: A task record for the current player whose `status === 'todo'`.
+- **distToNearestOpenTask**: The Euclidean distance from the player''s current position to the nearest landmark that has at least one `todo` task assigned to the player.
+- **Open_Task**: A task record for the current player whose `status === ''todo''`.
 - **Order_Box**: The build/order panel that opens when the player presses E or taps the Build button at a landmark (`orderFor !== null`).
 
 ## Requirements
@@ -25,8 +25,8 @@ The Ghost Guide is a small, dismissible hint overlay for Practice mode in Sabote
 
 #### Acceptance Criteria
 
-1. WHEN `game.data.mode !== 'practice'`, THE Ghost_Guide SHALL NOT render in any game phase.
-2. WHEN `game.data.mode === 'practice'` AND the phase is `play` AND the player record exists AND the player is alive or is a ghost AND the Order_Box is closed, THE GameScreen SHALL render the Ghost_Guide in place of the Walk_Hint.
+1. WHEN `game.data.mode !== ''practice''`, THE Ghost_Guide SHALL NOT render in any game phase.
+2. WHEN `game.data.mode === ''practice''` AND the phase is `play` AND the player record exists AND the player is alive or is a ghost AND the Order_Box is closed, THE GameScreen SHALL render the Ghost_Guide in place of the Walk_Hint.
 3. THE Walk_Hint SHALL continue to render during non-practice play sessions exactly as it does today, with no changes to its markup, class, or logic.
 
 ---
@@ -41,13 +41,10 @@ The Ghost Guide is a small, dismissible hint overlay for Practice mode in Sabote
 2. THE ghostLine function SHALL return `null` when it has no additional guidance to offer.
 3. WHEN `ghostLine` returns a string, THE ghostLine function SHALL return a value whose `length` is greater than 0 and less than 90 characters.
 4. THE ghostLine function SHALL NOT import or reference any browser API, React hook, or module with side effects.
-5. WHEN `tasksLeft` is 0, THE ghostLine function SHALL return a congratulatory sentence.
-6. WHEN `hasMoved` is `false`, THE ghostLine function SHALL return a sentence instructing the player to walk toward a task landmark.
-7. WHEN `hasMoved` is `true` AND `distToNearestOpenTask` is greater than 3 AND `isOrderBoxOpen` is `false`, THE ghostLine function SHALL return a sentence encouraging continued walking.
-8. WHEN `hasMoved` is `true` AND `distToNearestOpenTask` is 3 or less AND `isOrderBoxOpen` is `false`, THE ghostLine function SHALL return a sentence instructing the player to open the Order_Box.
-9. WHEN `isOrderBoxOpen` is `true` AND `didLastOrderMiss` is `true`, THE ghostLine function SHALL return a sentence advising the player to be more specific in their prompt.
-10. WHEN `isOrderBoxOpen` is `true` AND `didLastOrderMiss` is `false`, THE ghostLine function SHALL return a sentence prompting the player to write an order.
-11. FOR ALL combinations of valid `GuideState` inputs, THE ghostLine function SHALL return `null` or a non-empty string with no newline characters and no consecutive sentence-ending periods separated only by whitespace.
+5. WHEN `hasMoved` is `false`, THE ghostLine function SHALL return a sentence instructing the player to walk toward a task landmark.
+6. WHEN `hasMoved` is `true` AND `distToNearestOpenTask` is greater than 3, THE ghostLine function SHALL return a sentence encouraging continued walking.
+7. WHEN `hasMoved` is `true` AND `distToNearestOpenTask` is 3 or less, THE ghostLine function SHALL return a sentence instructing the player to open the Order_Box.
+8. FOR ALL combinations of valid `GuideState` inputs, THE ghostLine function SHALL return `null` or a non-empty string with no newline characters and no consecutive sentence-ending periods separated only by whitespace.
 
 ---
 
@@ -70,13 +67,10 @@ The Ghost Guide is a small, dismissible hint overlay for Practice mode in Sabote
 
 #### Acceptance Criteria
 
-1. THE GameScreen SHALL compute `distToNearestOpenTask` as the minimum Euclidean distance from the player's current position (`here`) to any landmark whose `id` appears in the set of Open_Task landmark IDs for the current player.
+1. THE GameScreen SHALL compute `distToNearestOpenTask` as the minimum Euclidean distance from the player''s current position (`here`) to any landmark whose `id` appears in the set of Open_Task landmark IDs for the current player.
 2. WHEN `here` is `null` OR the game is not in Practice_Mode, THE GameScreen SHALL supply `Infinity` as `distToNearestOpenTask` to `ghostLine`.
-3. THE GameScreen SHALL pass `hasMoved` as `true` only when `here` is non-null and the player's x or z coordinate deviates from the origin by more than 0.5 units.
-4. THE GameScreen SHALL pass `isOrderBoxOpen` as `true` when `orderFor` is non-null.
-5. THE GameScreen SHALL pass `didLastOrderMiss` as `true` when the most recent build result (`result`) is non-null and its `feedback` array is non-empty.
-6. THE GameScreen SHALL pass `tasksLeft` as the count of the current player's tasks whose `status === 'todo'`.
-7. WHEN `guideHidden` is `true` OR `practice` is `false`, THE GameScreen SHALL pass `null` directly as `guideLineText` without calling `ghostLine`.
+3. THE GameScreen SHALL pass `hasMoved` as `true` only when `here` is non-null and the player''s x or z coordinate deviates from the origin by more than 0.5 units.
+4. WHEN `guideHidden` is `true` OR `practice` is `false`, THE GameScreen SHALL pass `null` directly as `guideLineText` without calling `ghostLine`.
 
 ---
 
@@ -116,9 +110,7 @@ The Ghost Guide is a small, dismissible hint overlay for Practice mode in Sabote
 
 1. THE test file `src/game/guide.test.ts` SHALL contain vitest tests that import `ghostLine` and `GuideState` from `src/game/guide.ts`.
 2. THE test file SHALL contain at least one test verifying that `ghostLine` tells the player to walk when `hasMoved` is `false`.
-3. THE test file SHALL contain at least one test verifying that `ghostLine` returns a congratulations sentence when `tasksLeft` is 0.
-4. THE test file SHALL contain at least one test verifying that `ghostLine` returns a different line after the player has moved (`hasMoved: true`) compared to before.
-5. THE test file SHALL contain at least one test verifying that `ghostLine` hints at opening the Order_Box when `distToNearestOpenTask` is 2 or less and `isOrderBoxOpen` is `false`.
-6. THE test file SHALL contain at least one test verifying that `ghostLine` advises specificity when `isOrderBoxOpen` is `true` and `didLastOrderMiss` is `true`.
-7. THE test file SHALL contain a property-based test that iterates over all combinations of at least two boolean values for `hasMoved`, `isOrderBoxOpen`, and `didLastOrderMiss`, at least four distinct `distToNearestOpenTask` values, and at least four distinct `tasksLeft` values, asserting for every combination that the return value is either `null` or a non-empty string shorter than 90 characters with no newline characters.
-8. WHEN `npm run validate` is executed in the workspace, THE test suite SHALL pass with zero failures.
+3. THE test file SHALL contain at least one test verifying that `ghostLine` returns a different line after the player has moved (`hasMoved: true`) compared to before.
+4. THE test file SHALL contain at least one test verifying that `ghostLine` hints at opening the Order_Box when `distToNearestOpenTask` is 2 or less.
+5. THE test file SHALL contain a property-based test that iterates over at least two values of `hasMoved` and at least four distinct `distToNearestOpenTask` values, asserting for every combination that the return value is either `null` or a non-empty string shorter than 90 characters with no newline characters.
+6. WHEN `npm run validate` is executed in the workspace, THE test suite SHALL pass with zero failures.
